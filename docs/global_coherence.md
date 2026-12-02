@@ -1,237 +1,423 @@
 [All pages](README.md) · [Figure gallery](figures.md)
 
-# Global coherence: how coordinated is the whole scalp?
+# Global coherence: how much of the scalp moves together?
 
 **Code:** [analyses/additional/global_coherence/](../analyses/additional/global_coherence)
-· run after `run_all.m` and the topoplots; the scripts are listed under each figure
+· run with `run_global_coherence.m` after `run_all.m` and the topoplots
 · results in `outputs/additional/global_coherence/`
 
 **Question:** the published coherence analysis uses one pair of electrodes, F3–F4. Across all the electrodes at
-once, how much of the activity at each frequency moves together, where on the scalp is that shared activity, and
+once, how much of the activity at each frequency is shared, where on the scalp does that shared activity sit, and
 do CP and Control differ?
 
 > [!IMPORTANT]
-> **Global coherence does not differ between CP and Control.** Alpha global coherence is 0.43 in Control and 0.38
-> in CP (group medians; effect size −0.54, p = 0.29). Delta (0.27 vs 0.31, p = 0.26) and theta (0.34 vs 0.32,
-> p = 0.93) do not differ either. In both groups the coherent alpha, delta and theta sit over the front of the
-> head, strongest at AF4. No cluster of electrodes differs between the groups (best p = 0.08). Across age, the
-> state-space model puts alpha global coherence in CP about 0.04 below Control from 11 to 15 years, but the 95%
-> band for the gap includes 0 at every age. These results are descriptive.
+> **Global coherence does not differ between CP and Control.** Both groups have a clear alpha peak in global
+> coherence, at 10.5–11 Hz. It is higher in Control (median 0.53 at the peak) than in CP (0.39). Over the alpha
+> band the values are 0.43 in Control and 0.38 in CP. The difference is −0.05 (95% CI −0.11 to +0.02,
+> permutation p = 0.14). No run of frequencies differs (best cluster 10.5–11 Hz, p = 0.20), and neither do delta
+> or theta. The result holds under every variation of the method we tried: alpha is lower in CP in all 8, and no
+> p is below 0.07.
+>
+> **Global coherence is real and reliable in every child.** All 24 children are above the level expected with no
+> shared activity, in every band, and the first and second minute agree (Spearman 0.89–0.94).
+>
+> **The spatial maps mostly show where power is.** In the published method, louder electrodes carry more of the
+> coherent pattern. Across electrodes, the maps correlate 0.91–0.96 with the band power maps. When every channel
+> is scaled to the same power, a frontal focus remains (AF4 is still the strongest electrode), but the
+> correlation with power drops to 0.59–0.69.
 
-The method follows Cornelissen et al. 2018, a study of sevoflurane EEG in children aged 0 to 3. The figures have the same
-layout as the band power topoplots ([topoplots.md](topoplots.md)), so the two can be read side by side.
+The method follows Cornelissen et al. 2018 (Br J Anaesth 120:1274), a study of sevoflurane EEG in children aged
+0 to 3. The code reproduces Cornelissen's published code and the thesis `GC_eig.m` exactly on our recordings
+(differences below 2 × 10⁻¹⁵). Each step below says what it does, why, and how it was checked.
 
 ## What global coherence measures
 
-Coherence between two electrodes says how consistently their signals keep the same phase relation at one
-frequency. Global coherence asks the same question of all the electrodes together.
+Coherence between two electrodes says how consistently their signals keep the same timing relation at one
+frequency. F3–F4 coherence ([stage 05](05_coherence.md)) asks this of one pair. Global coherence asks it of all
+the electrodes together.
 
-At each frequency, the **cross-spectral matrix** holds the power of every electrode on its diagonal and the
-cross-spectrum of every pair off it. Its eigendecomposition splits the activity into independent spatial
-patterns, or **modes**. Each mode has a pattern over the electrodes (an eigenvector u) and a size (its
+At each frequency, the **cross-spectral matrix** S(f) holds the power of every electrode on its diagonal and the
+cross-spectrum of every pair off the diagonal. Its eigendecomposition splits the activity into independent
+spatial patterns, or **modes**. Each mode has a pattern over the electrodes (an eigenvector u) and a size (its
 eigenvalue λ):
 
 ```math
-S(f) = U(f)\,\Lambda(f)\,U(f)^{H}, \qquad \Lambda_{ii} = \lambda_i
+S(f) = U(f)\,\Lambda(f)\,U(f)^{H}, \qquad \Lambda_{ii} = \lambda_i(f)
 ```
 
-**Global coherence** is the share of all the activity carried by the largest mode (Cimenser et al. 2011):
+**Global coherence** is the share of all the activity that the largest mode carries (Cimenser et al. 2011):
 
 ```math
 C_{\text{global}}(f) = \frac{\lambda_{\max}(f)}{\sum_{i=1}^{N} \lambda_i(f)}
 ```
 
-- If one pattern carries everything, global coherence is 1.
-- If the N electrodes are unrelated, every mode is about the same size and global coherence is near 1/N (about
-  0.03 with 33 electrodes).
-- So a global coherence of 0.4 means the leading mode carries 40% of the activity at that frequency.
+- If one pattern carried everything, global coherence would be 1.
+- If the N electrodes were unrelated, every mode would be about the same size, and in theory global coherence
+  would be 1/N (0.03 with 33 electrodes). With 2 minutes of data it comes out higher than that, at about 0.13 to
+  0.23 ("How each step was checked", step 4). That level, not 1/N, is the right baseline.
+- So a global coherence of 0.43 means the leading mode carries 43% of the activity at that frequency, against
+  about 17% with no shared activity.
 
-**Spatial coherence** says where that leading mode sits. It is the squared size of each electrode's entry in the
+**Spatial coherence** says where the leading mode sits. It is the squared size of each electrode's entry in the
 leading eigenvector, |u<sub>1</sub>|². The entries sum to 1 over the electrodes, so |u<sub>1</sub>|² is each
-electrode's share of the mode. With 33 electrodes an even share is 0.03. An electrode at 0.10 carries three times
-its share.
+electrode's share of the mode. With 33 electrodes an even share is 0.03.
 
 ## Results
 
-### 1. Group maps: alpha, delta and theta
+### 1. Global coherence spectrum, and one value per child
+`run_gc_spectrum.m`
+
+![Global coherence spectrum per group, and one value per child per band](figures/pipeline/additional/global_coherence/gc_spectrum.png)
+
+**Top.** The group median global coherence at every frequency from 0.5 to 30 Hz, with a 95% CI that resamples
+children. The grey area is the level expected with no shared activity between electrodes (step 4).
+- Both groups are well above that level at every frequency.
+- Both have a peak in alpha. In Control it reaches 0.53 at 10.5–11 Hz. In CP it is lower and broader, at 0.39.
+  Above 15 Hz the groups overlap.
+- The cluster permutation test finds no run of frequencies where the groups differ. The largest cluster is
+  10.5–11 Hz, p = 0.20.
+
+**Bottom.** Each child's global coherence in each band, the mean over the band's frequencies:
+
+| Band | Control median | CP median | CP − Control (95% CI) | Permutation p | Hedges' g |
+|---|---|---|---|---|---|
+| Delta, 1–4 Hz | 0.274 | 0.315 | +0.040 (−0.051 to +0.100) | 0.38 | +0.31 |
+| Theta, 4–8 Hz | 0.336 | 0.325 | −0.011 (−0.063 to +0.066) | 0.63 | −0.14 |
+| Alpha, 8–13 Hz | 0.430 | 0.379 | −0.050 (−0.115 to +0.019) | 0.14 | −0.54 |
+
+The alpha difference points the same way as the lower F3–F4 alpha coherence in CP (stage 05), with a medium
+effect size, but 12 children per group cannot tell it from chance.
+
+<details>
+<summary><b>How global coherence is computed, step by step</b></summary>
+
+Cornelissen et al. 2018 describe the method in their Methods section. Each step below is theirs. Where they give
+no number, the published code of the same group is used (Cornelissen et al. 2015, eLife, Source code 1).
+
+**1. Data.** Each child's stage 01 epoch: the same 120 s as every other analysis, Laplacian-referenced, at
+256 Hz. The electrodes are the 35 the topoplots draw, minus any that are not clean in that child
+(23 to 35 per child, median 33 in both groups).
+
+**2. Windows and Fourier coefficients** (`gc_fourier.m`). The epoch is cut into non-overlapping 2 s windows, so
+60 windows. Each window is linearly detrended, as their code does, and multiplied by each of K = 3 Slepian tapers
+with time-bandwidth 2, the tapers of their code (the 2018 paper does not state them). For taper k, the Fourier
+coefficients of all electrodes form a vector x<sub>k</sub>(f). The frequency step is 1 / 2 s = 0.5 Hz and the
+smoothing bandwidth is 2 × 2 / 2 s = 2 Hz.
+
+**3. One cross-spectral matrix per window** (`gc_cross_spectra.m`), the mean over tapers:
+
+```math
+S_w(f) = \frac{1}{K}\sum_{k=1}^{K} x_k(f)\,x_k(f)^{H}
+```
+
+**4. Median over 10 windows.** The windows are taken in 6 consecutive blocks of 10 (20 s each). In each block,
+the real part and the imaginary part of every entry are replaced by their medians over the block's 10 windows,
+"to remove the noise artefact" (their words):
+
+```math
+\tilde S_b(f)_{ij} = \mathop{\mathrm{median}}\limits_{w \in b}\, \mathrm{Re}\, S_w(f)_{ij} \;+\; i\, \mathop{\mathrm{median}}\limits_{w \in b}\, \mathrm{Im}\, S_w(f)_{ij}
+```
+
+A median rather than a mean keeps one window with an artifact from setting the result.
+
+**5. Eigendecomposition** (`gc_decompose.m`) of each block's matrix at each frequency gives global coherence and
+the leading eigenvector. A median taken entry by entry keeps the matrix Hermitian, but it no longer has to be
+positive semi-definite, so some eigenvalues come out slightly negative. Their code uses the singular value
+decomposition, whose values are the absolute eigenvalues, and this code does the same.
+
+**6. One value per child.** Global coherence and |u<sub>1</sub>|² are averaged over the 6 blocks and over the
+band's frequencies. The bands are those of every other analysis (delta 1–4, theta 4–8, alpha 8–13 Hz,
+`state_space_bands.m`). Cornelissen used 8–12 Hz for alpha. 8–13 keeps the results comparable with the power
+analyses.
+
+**7. Groups.** Group values are medians across children, as in Cornelissen.
+
+</details>
+
+<details>
+<summary><b>The statistics on this figure</b></summary>
+
+All of these are in `shared/stats/` and are tested on simulated data in `tests/test_stats.m`.
+
+- **95% CI resampling children** (`subject_bootstrap_ci.m`). Children are drawn with replacement within each
+  group, 2,000 times, and the group medians recomputed. The CI is the 2.5th to 97.5th percentile.
+- **Cluster permutation test** (`cluster_permutation_test.m`). A Welch t at every frequency. Neighbouring
+  frequencies with |t| above the p < 0.05 threshold form a cluster, whose mass is the sum of their |t|. The group
+  labels are shuffled 5,000 times. A cluster's p is the share of shuffles whose largest cluster is at least as
+  big, which controls false positives over all frequencies at once (Maris & Oostenveld 2007).
+- **Band values** (`gc_band_statistics.m`, using `median_permutation_test.m`). The difference of group medians,
+  its 95% CI resampling children (10,000 draws), and a two-sided permutation p from 10,000 shuffles of the group
+  labels. Hedges' g is the difference of means over the pooled between-child SD, with the small-sample
+  correction (equation in [topoplots.md](topoplots.md)).
+
+</details>
+
+### 2. Global coherence over time: global coherograms
+`plot_gc_coherograms.m`
+
+![Global coherence in each 20 s block for every child, and group medians](figures/pipeline/additional/global_coherence/gc_coherograms.png)
+
+Each panel is one child: global coherence at each frequency (rows) in each 20 s block of the 120 s epoch
+(columns). These are the values the child's spectrum averages. The last panel in each row is the group median.
+
+- In most children the alpha band stands out as a steady bright line across all 6 blocks. So the alpha global
+  coherence is a stable feature of the 2 minutes, not one burst.
+- The alpha line sits at different frequencies in different children, from about 9.5 to 13 Hz. That spread is
+  part of why the CP group median peak is broader and lower.
+- A few children also have a second line near 5 Hz.
+- One CP child has bright patches below 2 Hz in some blocks only, which looks like slow artifact. It is the
+  kind of event the median step is meant to resist, and it does not reach that child's band values above 1 Hz
+  much (that child's delta global coherence is 0.33, near the CP median of 0.31).
+
+### 3. Where the coherent activity sits: group maps
 `run_gc_group_topoplots.m`
 
 ![Spatial coherence group maps, CP - Control as Hedges' g](figures/pipeline/additional/global_coherence/gc_group_topoplots.png)
 
-The first two columns are the group median spatial coherence at each electrode. The third column is the
-CP − Control difference as an effect size, as in the band power maps. The title line gives each band's global
-coherence.
+The layout of the band power topoplots. The first two columns are the group median spatial coherence
+|u<sub>1</sub>|² at each electrode. The third is CP − Control as an effect size, with the spatial cluster test.
 
-- **Where the coherent activity sits.** In both groups and all three bands, the leading mode is strongest over
-  the right frontal electrodes: AF4 (median |u<sub>1</sub>|² about 0.11 for alpha and theta), with F8, AF8 and
-  Fpz next. Central and posterior electrodes carry little of it.
-- **Global coherence per band:**
-
-  | Band | Control median | CP median | Hedges' g | Rank-sum p |
-  |---|---|---|---|---|
-  | Alpha, 8–13 Hz | 0.429 | 0.379 | −0.54 | 0.29 |
-  | Delta, 1–4 Hz | 0.274 | 0.315 | +0.31 | 0.26 |
-  | Theta, 4–8 Hz | 0.336 | 0.325 | −0.14 | 0.93 |
-
-- **CP − Control maps.** The median effect size over electrodes is small (alpha −0.13, delta −0.18, theta −0.09).
-  F3 has the largest negative values: CP carries less of the leading mode at F3 (alpha g = −1.03, delta −1.38,
-  theta −1.17). F4 does not differ (alpha −0.04). No cluster reaches p < 0.05 (alpha p = 0.30, delta 0.08,
-  theta 0.15, each a single electrode), so nothing is ringed.
-
-<details>
-<summary><b>How global coherence is computed (Cornelissen et al. 2018)</b></summary>
-
-Cornelissen et al. 2018 (Br J Anaesth 120:1274) state the method in their Methods section. Each step below is
-theirs. Where they give no number, the published code of the same group is used (Cornelissen et al. 2015, eLife,
-Source code 1).
-
-1. **Data.** Each child's stage 01 epoch: the same 120 s as the F3 analyses, Laplacian-referenced, 256 Hz.
-2. **Windows.** Non-overlapping 2 s windows, so 60 windows. Each window is linearly detrended, as their code does.
-3. **Cross-spectral matrix per window.** Multitaper with time-bandwidth 2 and 3 tapers, from their code; the 2018
-   paper does not state the tapers. With 2 s windows the frequency step is 0.5 Hz and the smoothing bandwidth
-   2 × 2 / 2 s = 2 Hz. For taper k, x<sub>k</sub>(f) is the vector of every electrode's tapered Fourier
-   coefficient, and
-   ```math
-   S_w(f) = \frac{1}{K}\sum_{k=1}^{K} x_k(f)\,x_k(f)^{H}
-   ```
-4. **Median over 10 windows.** In each block of 10 consecutive windows, the real part and the imaginary part of
-   every entry are replaced by their medians over the 10 windows, "to remove the noise artefact" (their words).
-   120 s gives 6 blocks. A median rather than a mean keeps one window with an artifact from setting the result.
-5. **Eigendecomposition** of each block's matrix at each frequency gives global coherence and the leading
-   eigenvector.
-6. **Per child.** Global coherence and |u<sub>1</sub>|² are averaged over the 6 blocks and over the band's
-   frequencies. The bands are those of the power maps (delta 1–4, theta 4–8, alpha 8–13 Hz,
-   `state_space_bands.m`). Cornelissen used 8–12 Hz for alpha; 8–13 keeps the maps comparable with the power maps.
-7. **Groups.** Group values are the median over children, as in Cornelissen. The maps are drawn with EEGLAB's
-   `topoplot`, as theirs were.
-
-**One detail of the median.** A median taken entry by entry keeps the matrix Hermitian, but it no longer has to
-be positive semi-definite, so a few eigenvalues can be slightly negative. Their code uses the singular value
-decomposition, whose values are the sizes of the eigenvalues, and this code does the same. At the worst frequency
-and block, the negative eigenvalues hold 9% to 13% of the total in each child (`maxNegativeShare` in
-`child_gc.csv`). This is part of the published method, not something added here.
-
-</details>
-
-<details>
-<summary><b>Which electrodes each child uses</b></summary>
-
-Each child's global coherence uses the electrodes the band power maps draw (35; see
-[topoplots.md](topoplots.md)) that are clean in that child. That gives 23 to 35 electrodes per child, with a
-median of 33 in both groups.
-
-A common set for all children is not possible: only 5 electrodes are clean in all 24.
-
-The number matters a little. Global coherence cannot fall below 1/N, so with fewer electrodes it tends to be
-higher. Across children, fewer electrodes go with somewhat higher delta and theta global coherence (Spearman
-−0.40 and −0.36, p = 0.05 and 0.08) and much less so for alpha (−0.24, p = 0.27). Since the two groups have the
-same median count, this adds noise to the comparison but should not push it one way.
-
-The maps by age show every child, including the one control child with 23 electrodes that the band power maps
-by age leave out. That child's global coherence counts in the group values, so their map is shown too.
-
-</details>
+- In both groups and all three bands, the leading mode is strongest over the front of the head: AF4 and Fpz
+  (|u<sub>1</sub>|² about 0.11 for alpha), then F8 and AF8.
+- **Read these maps as mostly power.** Step 7 shows that, across electrodes, |u<sub>1</sub>|² follows band power
+  closely (Spearman 0.91–0.96). The front of the head is where power is highest under sevoflurane, so it carries
+  the most of the leading mode. With every channel scaled to the same power, a frontal focus remains but is weaker.
+- CP carries less of the mode at F3 (alpha g = −1.03, delta −1.38, theta −1.17), the electrode where CP alpha
+  power is lowest ([stage 03](03_power_spectra.md)). F4 does not differ (alpha −0.04).
+- No cluster of electrodes reaches p < 0.05 (alpha p = 0.30, delta 0.08, theta 0.15, each a single electrode).
 
 <details>
 <summary><b>The CP − Control column and the cluster test</b></summary>
 
 These are the same as in the band power maps: Hedges' g at each electrode on a fixed −1.5 to 1.5 scale, and the
-spatial cluster permutation test over all electrodes (5,000 shuffles). The equations and their explanation are
-in [topoplots.md](topoplots.md), "The CP − Control column" and "Is a difference real?".
-
-For the band global coherence, one value per child, the title gives the group medians, Hedges' g and a Wilcoxon
-rank-sum p.
+spatial cluster permutation test over all electrodes (5,000 shuffles, neighbours from a triangulation of the cap).
+The equations and how to read them are in [topoplots.md](topoplots.md), "The CP − Control column" and "Is a
+difference real?".
 
 </details>
 
-### 2. Each child by age
+### 4. Each child by age
 `plot_gc_by_age.m`
 
 | Control | CP |
 |---|---|
 | ![Alpha spatial coherence by age, Control](figures/pipeline/additional/global_coherence/gc_alpha_by_age_control.png) | ![Alpha spatial coherence by age, CP](figures/pipeline/additional/global_coherence/gc_alpha_by_age_cp.png) |
 
-One map per child, youngest to oldest, each titled with age, number of electrodes and that child's alpha global
-coherence. Both groups share one colour scale (the 2nd to 98th percentile of all values), so the figures compare.
+One alpha map per child, youngest to oldest, titled with age, number of electrodes and that child's alpha global
+coherence. Both groups share one colour scale.
 
 - Alpha global coherence ranges from 0.29 to 0.51 in Control and 0.28 to 0.47 in CP.
-- In most children the coherent alpha is frontal, but its exact place varies: midline, right frontal, or near
-  the right temple. One control child has no clear frontal focus. Two CP children have their strongest
-  electrodes at the edge of the montage (one posterior, one along the left side), where the Laplacian is
-  one-sided, so those maps should be read with care.
-- There is no clear trend with age in either group at this scale.
+- In most children the coherent alpha is frontal, but its exact place varies.
+- Two CP children have their strongest electrodes at the edge of the montage, where the Laplacian is one-sided.
+- There is no clear trend with age in either group.
+- Every child is shown, including the control child with 23 electrodes that the power maps by age leave out,
+  because that child's global coherence counts in the group values.
 
-### 3. Alpha spatial coherence by age, from the state-space model
+### 5. Alpha across age, from the state-space model
 `run_gc_state_space_maps.m`
 
 ![Alpha spatial coherence by age from the state-space model at each electrode](figures/pipeline/additional/global_coherence/gc_state_space_alpha_maps.png)
 
-The stage 06 state-space model, with its published setting, fitted to |u<sub>1</sub>|² at every electrode
-separately, then read off at ages 11 to 15. This is the method of the alpha power maps by age
-([topoplots.md](topoplots.md), figure 7), applied to spatial coherence. Each map title also gives global coherence
-at that age, from the same model fitted to each child's alpha global coherence.
+The stage 06 state-space model, with its published setting, fitted to each child's alpha global coherence, and
+separately to |u<sub>1</sub>|² at every electrode. The maps are read off at ages 11 to 15.
 
-| Age | Control GC | CP GC | CP − Control | 95% band |
+| Age | Control GC | CP GC | CP − Control | 95% credible band |
 |---|---|---|---|---|
-| 11 | 0.401 | 0.385 | −0.016 | −0.106 to 0.074 |
-| 12 | 0.401 | 0.367 | −0.034 | −0.102 to 0.034 |
-| 13 | 0.409 | 0.366 | −0.043 | −0.105 to 0.019 |
-| 14 | 0.423 | 0.380 | −0.043 | −0.112 to 0.025 |
-| 15 | 0.437 | 0.398 | −0.039 | −0.134 to 0.057 |
+| 11 | 0.401 | 0.385 | −0.016 | −0.106 to +0.074 |
+| 12 | 0.401 | 0.367 | −0.034 | −0.102 to +0.034 |
+| 13 | 0.409 | 0.366 | −0.043 | −0.105 to +0.019 |
+| 14 | 0.423 | 0.380 | −0.043 | −0.112 to +0.025 |
+| 15 | 0.437 | 0.398 | −0.039 | −0.134 to +0.057 |
 
-- Global coherence is a little lower in CP at every age, but the band includes 0 throughout.
-- The maps show the same right frontal focus in both groups at every age.
-- Ringed electrodes have a 95% band for the gap that excludes 0, each judged on its own: FC4 at 11, F3 at 13,
-  F3 and F2 at 14, and F3, F2 and Fpz at 15. With 35 electrodes about 2 would do this by chance at each age, so
-  these are not evidence of a difference. They do agree with the group map in pointing to F3.
+- Alpha global coherence is a little lower in CP at every age, by about 0.04, and the band includes 0 at every age.
+- The maps show the same frontal focus in both groups at every age. Like the group maps, they mostly follow power.
+- Ringed electrodes have a 95% band for the gap that excludes 0, each judged on its own: FC4 at 11, F3 at 13, F3
+  and F2 at 14, and F3, F2 and Fpz at 15. With 35 electrodes about 2 would do this by chance at each age, so these
+  are not evidence of a difference. They agree with the group maps in pointing to F3.
 
 <details>
 <summary><b>How the state-space maps are made</b></summary>
 
-At each electrode, every child with that electrode gives one value, |u<sub>1</sub>|² in alpha. The stage 06
-model (`state_space_fit.m`: fixed heuristic smoothness, observation noise by EM, then the Kalman smoother) fits a
-Control curve and a CP − Control gap curve over age. The posterior means and 95% credible bands are read off at
-each whole year by linear interpolation between children's ages, with no extrapolation. The full description of
-the model is in [06_state_space_model.md](06_state_space_model.md) and of the per-electrode maps in
-[topoplots.md](topoplots.md).
+At each electrode, every child with that electrode gives one value, |u<sub>1</sub>|² in alpha. The stage 06 model
+(`state_space_fit.m`: fixed heuristic smoothness, observation noise by EM, then the Kalman smoother) fits a
+Control curve and a CP − Control gap curve over age. Posterior means and 95% credible bands are read off at each
+whole year by linear interpolation between children's ages, with no extrapolation. The model is described in
+[06_state_space_model.md](06_state_space_model.md) and the per-electrode maps in [topoplots.md](topoplots.md).
 
 </details>
 
-## How this was checked
+## How each step was checked
 
-- **Simulated data** (`tests/test_global_coherence.m`). A 10 Hz rhythm shared by 5 of 20 channels, on top of
-  independent noise, gives global coherence above 0.9 at 10 Hz and below 0.25 at 20 Hz, and puts more than 99% of
-  |u<sub>1</sub>|² on those 5 channels. |u<sub>1</sub>|² sums to 1, global coherence stays between 1/N and 1, and
-  with one window per block the result equals a direct eigendecomposition.
-- **Against the published code.** On one window, global coherence and |u<sub>1</sub>|² match Cornelissen's
-  published cross-spectrum function and `svd` to 3 × 10⁻¹⁶ at every frequency from 0 to 30 Hz.
-- **On the data.** In both groups the leading mode is frontal, where alpha power is strongest
-  ([topoplots.md](topoplots.md)), as expected under sevoflurane.
+![The checks of each step](figures/pipeline/additional/global_coherence/gc_validation.png)
+
+`run_gc_validation.m` draws this figure. The tests in `tests/test_global_coherence.m` (9, all pass) check each
+step on simulated data.
+
+### 1. The code reproduces the earlier implementations exactly
+
+On one real recording (57 channels, 120 s), with each earlier code's own settings:
+
+| Earlier code | Settings | Largest difference in global coherence |
+|---|---|---|
+| Cornelissen et al. 2015, `GlobalCoherence.m` (published) | 2 s windows every 3 s, running median over 5 windows | 3.9 × 10⁻¹⁶ (40 windows × 61 frequencies) |
+| Thesis `GC_eig.m`, method 0 | blocks of 10 windows, mean instead of median | 1.7 × 10⁻¹⁵ (6 blocks × 61 frequencies) |
+
+These are rounding errors, so the core of the computation (tapers, cross-spectra, median, decomposition) is the
+same as both earlier codes. The check script is private because the earlier code is not in this repository
+(Cornelissen's is under a non-commercial licence).
+
+### 2. Each step does what it says (simulated data)
+
+| Test | What it shows |
+|---|---|
+| Shared rhythm on 5 of 20 channels | Global coherence above 0.9 at the rhythm's frequency, below 0.25 elsewhere, and more than 99% of \|u<sub>1</sub>\|² on those 5 channels |
+| One window per block | The matrix equals the multitaper average computed by hand |
+| Block median and mean | Taken entry by entry, real and imaginary parts separately, as Cornelissen describes |
+| Weights | \|u<sub>1</sub>\|² sums to 1, and global coherence stays between 1/N and 1 |
+| Eigenvalues | The absolute eigenvalues equal the singular values the published code uses, also for a matrix with negative eigenvalues |
+
+### 3. Known global coherence: how far the estimate sits from the truth (panel A)
+
+`run_gc_estimator_simulation.m` builds recordings shaped like ours (120 s, 256 Hz, N = 23 or 35 electrodes):
+one source shared by every electrode with power P, plus independent noise of power 1. The true matrix is then
+P·11ᵀ + I at every frequency, so the true global coherence is known:
+
+```math
+C_{\text{global}}^{\text{true}} = \frac{PN + 1}{PN + N}
+```
+
+| True | Block median (primary), N = 23 | Block mean, N = 23 | Block median, N = 35 |
+|---|---|---|---|
+| 0.04 (no source) | 0.13 | 0.14 | 0.10 |
+| 0.20 | 0.21 | 0.23 | 0.18 |
+| 0.36 | 0.33 | 0.38 | 0.30 |
+| 0.52 | 0.46 | 0.54 | 0.42 |
+| 0.76 | 0.66 | 0.76 | 0.62 |
+
+Two things follow.
+- **There is a floor.** With no shared activity the estimate is about 0.13 with 23 electrodes and 0.10 with 35,
+  not 1/N. This comes from estimating a 23 × 23 or 35 × 35 matrix from 2 minutes of data: the largest eigenvalue of
+  a noisy matrix is always above average. So global coherence must be read against that floor (step 4).
+- **The median reads high values low.** At a true 0.76 the block median gives 0.62 to 0.66, while the block mean
+  gives 0.76. The median makes the result robust to artifacts and pays for it in accuracy at high values. Both
+  groups are analysed the same way, so the comparison is fair, but the values are not absolute and should not be
+  compared with studies that use a mean.
+
+### 4. What no shared activity looks like (panel B)
+
+For each child, each electrode's 2 s windows are put in a random order of their own, 20 times. This keeps every
+electrode's spectrum exactly and destroys the timing between electrodes. Global coherence of these surrogates is
+the level expected for that child, with those electrodes and those spectra, if nothing were shared. In the
+simulation it reproduces the true no-source level exactly (0.132 for N = 23, 0.099 for N = 35). On the real data:
+
+| Band | No shared activity, range over children | Observed, range | Children above their 95th percentile |
+|---|---|---|---|
+| Alpha | 0.13 to 0.23 | 0.28 to 0.51 | 24 of 24 |
+| Theta | 0.13 to 0.22 | 0.21 to 0.50 | 24 of 24 |
+| Delta | 0.12 to 0.27 | 0.21 to 0.40 | 24 of 24 |
+
+The real-data level is higher than in the simulation because real electrodes differ in power, and an unequal
+diagonal raises the largest eigenvalue. That is why each child gets their own level.
+
+### 5. The comparison under every variation of the method (panel C)
+
+| Variation | Why it was tried | Alpha CP − Control (95% CI) | p |
+|---|---|---|---|
+| Primary: block median (Cornelissen 2018) | | −0.050 (−0.115 to +0.019) | 0.14 |
+| Block mean | Cimenser 2011 and the thesis `GC_eig`. No median | −0.067 (−0.124 to +0.018) | 0.09 |
+| Published 2015 code settings | Windows every 3 s, running median of 5 | −0.027 (−0.093 to +0.017) | 0.20 |
+| Negative eigenvalues set to 0 | Instead of taking absolute values | −0.057 (−0.129 to +0.021) | 0.13 |
+| Equal electrodes, 23 per child | Removes the effect of electrode count (step 6) | −0.050 (−0.121 to +0.024) | 0.16 |
+| First minute only | Stability over time | −0.048 (−0.100 to +0.025) | 0.14 |
+| Second minute only | Stability over time | −0.051 (−0.123 to +0.013) | 0.13 |
+| Channels scaled to unit power | Removes the effect of power (step 7) | −0.034 (−0.091 to +0.011) | 0.07 |
+
+Alpha is lower in CP in every row and the CI includes 0 in every row. Theta and delta stay near 0 in every row
+(`gc_robustness.csv`). So the result does not depend on any one choice in the method.
+
+### 6. Reliability and electrode count (panels D and E)
+
+- **Split-half reliability.** Each child's global coherence from the first minute against the second minute.
+  Spearman correlation 0.94 for alpha, 0.92 for theta, 0.89 for delta. A child's global coherence is a stable
+  property of that recording.
+- **Electrode count.** Fewer electrodes give a slightly higher floor (step 3). Across children alpha global
+  coherence correlates −0.24 with the number of electrodes. Computing every child on 23 electrodes (the mean over
+  50 random subsets of their own electrodes) brings this to −0.06 and leaves the group comparison unchanged
+  (step 5). Both groups have a median of 33 electrodes.
+
+### 7. Do the spatial maps follow power?
+
+`run_gc_power_check.m`
+
+![Spatial coherence against power, and global coherence of the scaled matrix](figures/pipeline/additional/global_coherence/gc_power_check.png)
+
+The published method decomposes the matrix as it is, so an electrode with more power has a bigger diagonal entry
+and pulls the leading eigenvector toward itself. To see how much this shapes the maps, each electrode's group
+median |u<sub>1</sub>|² is compared with its group median band power from the topoplots (top row, black dots):
+
+| Band | Spearman ρ with power, primary | Spearman ρ, channels scaled to unit power | Strongest electrode, scaled |
+|---|---|---|---|
+| Alpha | 0.96 | 0.69 | AF4 |
+| Theta | 0.94 | 0.65 | AF4 |
+| Delta | 0.91 | 0.59 | AF4 |
+
+**Channels scaled to unit power** divides each entry by the power of its two electrodes,
+S<sub>ij</sub> / √(S<sub>ii</sub>S<sub>jj</sub>), which is the scaling of the thesis `GC_eig.m` method 2
+(`gc_normalize.m`). Every electrode then has power 1 and each off-diagonal entry is the coherency of that pair,
+so the leading mode reflects coordination only. This is a check, not a replacement: the primary results stay
+Cornelissen's.
+
+- On the scaled matrix, the correlation with power drops from about 0.95 to about 0.65, and the frontal focus
+  stays, still strongest at AF4. So the front of the head is where activity is most coordinated, not only where
+  it is loudest. Part of the remaining correlation is expected, because louder electrodes have less noise relative
+  to signal and so measure their coherence better.
+- Scaled global coherence (bottom) shows the same picture as the primary spectrum: an alpha peak, higher in
+  Control (0.40 at 10.5 Hz) than in CP (0.29), and no cluster that differs (10–11 Hz, p = 0.11). Every child is
+  above their own no-shared-activity level on the scaled matrix too, by at least 0.08.
+
+![Spatial coherence maps with every channel scaled to unit power](figures/pipeline/additional/global_coherence/gc_normalized_group_topoplots.png)
+
+The group maps of the scaled matrix. The focus is frontal and fronto-central, spreads further back than in the
+primary maps, and again no cluster differs between the groups (best p = 0.18).
+
+### 8. Negative eigenvalues (panel F)
+
+Because the median is taken entry by entry, some eigenvalues come out negative. They hold a median of 6% to 10%
+of the total eigenvalue size, depending on frequency (up to 11% at the worst frequency and block in a typical child).
+Setting them to 0 instead of taking absolute values raises alpha global coherence by at most 0.044 in any child,
+the same direction in both groups, and leaves the comparison unchanged (step 5). This is part of the published
+method, not something added here.
 
 ## Where this differs from earlier code
 
-Three earlier implementations exist. This one follows the 2018 Methods; the differences are listed so the
-earlier results can be read correctly.
+The earlier implementations are reproduced exactly (step 1), so the differences are only in settings and in what
+was drawn.
 
-- **Cornelissen's published code (2015).** Same core. It uses 2 s windows every 3 s, skipping 1 s between
-  windows, and a running median over 5 windows. The 2018 Methods say non-overlapping windows and a median over 10.
-- **The earlier peds_cp version** (`GlobalCoherence_corn_sg.m`). Same core, but 20 s windows, time-bandwidth 5
-  with 9 tapers, and a fixed list of 21 dropped channels. On a 120 s epoch that leaves 6 windows. It also draws a
-  map of the size of the mean eigenvector (`U_topo`). Each eigenvector comes out of `svd` with an arbitrary phase,
-  so averaging them is not meaningful. Its other map, the mean |u<sub>1</sub>|² (`w_topo`), is the one Cornelissen
-  describes and the one used here.
-- **The thesis `GC_eig.m`, method 0.** The standard global coherence of Cimenser et al. 2011 on a summed
-  cross-spectral matrix. It is correct, but it has no median step, so it is not Cornelissen's version. Method 1
-  also removes the mean Fourier coefficient, which neither paper does.
+- **Cornelissen's published code (2015)** uses 2 s windows every 3 s, skipping 1 s between windows, and a running
+  median over 5 windows with zeros padded at the ends. The 2018 Methods say non-overlapping windows and a median
+  over 10. This follows the 2018 Methods. With the 2015 settings the alpha difference is smaller (−0.027, p = 0.20).
+- **The earlier peds_cp version** (`GlobalCoherence_corn_sg.m`) has the same core but uses 20 s windows,
+  time-bandwidth 5 with 9 tapers, and a fixed list of 21 dropped channels. On a 120 s epoch that leaves 6 windows.
+  It also drew a map of the size of the mean eigenvector (`U_topo`). Each eigenvector comes out with an arbitrary
+  phase, so averaging them is not meaningful. Its other map, the mean |u<sub>1</sub>|² (`w_topo`), is the one
+  Cornelissen describes and the one used here.
+- **The thesis `GC_eig.m`, method 0**, is the standard global coherence of Cimenser et al. 2011 on a summed matrix.
+  It is correct but has no median step. Its method 2 scales channels to unit power, which is used here as the
+  power check.
 
 ## Limitations
 
-- 120 s per child gives 6 blocks of 10 windows, so each child's value rests on 6 decompositions.
-- Each child uses its own set of electrodes (above).
-- The Laplacian reference removes activity common to neighbouring electrodes, so global coherence here measures
-  coordination beyond what volume conduction to neighbours would give. Values are not comparable with studies
-  that use a common reference.
-- 12 children per group, as in every analysis here, so only large differences would be detected.
+- **Values are relative.** The 2-minute floor and the median's pull on high values (step 3) mean global coherence
+  here is comparable between our groups, not with other studies' numbers.
+- **The maps mostly follow power** (step 7). Read them together with the scaled maps.
+- **Each child uses their own electrodes.** Equalising the count does not change the result (step 6).
+- **Laplacian reference.** It removes activity shared with neighbouring electrodes, so global coherence here is
+  coordination beyond what spreads to neighbours. Values are not comparable with studies that use a common
+  reference.
+- **Two minutes per child** give 6 blocks. The split halves agree closely, so this is enough for a stable value,
+  but not for following changes within the recording.
+- **12 children per group.** The alpha effect size (g = −0.54) would need about 55 children per group to detect
+  at 80% power with a two-sample test.
 
 ---
 [← topoplots](topoplots.md)
