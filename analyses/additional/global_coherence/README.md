@@ -4,6 +4,7 @@
 scalp that shared activity sits, and whether CP and Control differ, following Cornelissen et al. 2018.
 
 The full explanation, results and every check are in [docs/global_coherence.md](../../../docs/global_coherence.md).
+Which electrodes it uses, which carry it, and whether the choice matters: [docs/gc_electrodes.md](../../../docs/gc_electrodes.md).
 This README lists the files and how to run them.
 
 ## Run
@@ -43,12 +44,15 @@ Outputs go to `outputs/additional/global_coherence/`. Needs EEGLAB and the `topo
 | `run_gc_estimator_simulation.m` | Simulated recordings with known global coherence (`gc_estimator_simulation.csv`) |
 | `run_gc_validation.m` | Simulation, no-shared-activity level, the group comparison under 8 variations, split-half reliability, electrode count, negative eigenvalues (`gc_validation.png`, `gc_robustness.csv`) |
 | `run_gc_power_check.m` | Do the spatial maps follow power? The same maps with every channel scaled to unit power (`gc_power_check.png`, `gc_normalized_group_topoplots.png`) |
+| `run_gc_conditional_bootstrap.m` | The group comparison conditional on these 24 children, the counterpart of the published MFDB bootstrap: each child's recording resampled 2,000 times, by whole blocks or by windows re-split without replacement (`gc_conditional_bootstrap_<scheme>.png`, `.csv`). Seconds for blocks, about 20 minutes on 10 cores for windows |
+| `run_gc_electrode_choice.m` | Which electrodes are clean in every child, which carry the shared alpha pattern (sign test per electrode, Benjamini-Hochberg and Holm corrections), and the group result on six electrode sets (`gc_electrode_choice.png`, `gc_electrode_choice.csv`, `gc_electrode_sets.csv`) |
 
 ## Tests
 `tests/test_global_coherence.m` checks every step on simulated data: a shared rhythm is found on the right channels,
 a known global coherence is recovered, the median and mean are taken entry by entry, the equal-electrode shortcut
 equals a direct computation, the surrogate keeps each channel's power and removes shared activity, eigenvalues match
-the published code's singular values, and the scaled matrix ignores channel gain.
+the published code's singular values, the scaled matrix ignores channel gain, and scaled participation finds
+channels that share a rhythm rather than a channel that is only louder.
 
 The reproductions of the earlier code (Cornelissen's published `GlobalCoherence.m` and the thesis `GC_eig.m`) need
 code that is not in this repository. They are reported in the docs page.

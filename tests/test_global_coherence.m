@@ -132,3 +132,24 @@ function testScaledMatrixIgnoresChannelGain(testCase)
     u = gc_decompose(Cl);
     verifyGreaterThan(testCase, mean(abs(u.u(3, :, :)).^2, 'all'), 0.8);
 end
+
+function testScaledParticipationFindsCoordinatedNotLoudChannels(testCase)
+    % run_gc_electrode_choice: participation = N |u_1|^2, 1 = an equal share. Channels 1-4 share
+    % a 10 Hz rhythm, channel 9 is 10 times louder but shares nothing. On the scaled matrix,
+    % channels 1-4 are above an equal share and channel 9 is below. On the raw matrix the loud
+    % channel 9 is not below, because power pulls the leading mode toward it.
+    rng(10);  Fs = 256;  N = 12;  s = gc_settings();  t = (0:120 * Fs - 1)' / Fs;
+    data = randn(numel(t), N);
+    data(:, 1:4) = data(:, 1:4) + 0.6 * sin(2 * pi * 10 * t + 0.3) * ones(1, 4);
+    data(:, 9) = 10 * data(:, 9);
+    [X, freq] = gc_fourier(data, Fs, s);
+    C = gc_cross_spectra(X, s);
+    at10 = freq == 10;
+    scaled = gc_decompose(gc_normalize(C));
+    raw = gc_decompose(C);
+    pScaled = N * mean(abs(scaled.u(:, at10, :)).^2, 3);
+    pRaw = N * mean(abs(raw.u(:, at10, :)).^2, 3);
+    verifyGreaterThan(testCase, pScaled(1:4), 1);
+    verifyLessThan(testCase, pScaled(9), 1);
+    verifyGreaterThan(testCase, pRaw(9), pScaled(9));
+end

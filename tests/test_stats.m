@@ -103,6 +103,15 @@ function testBenjaminiHochberg(testCase)
     verifyEqual(testCase, benjamini_hochberg([0.5 NaN]), [0.5 NaN]);
 end
 
+function testHolmBonferroni(testCase)
+    % Same p-values: sorted 0.01, 0.03, 0.04, 0.20 -> x (m - k + 1) = 0.04, 0.09, 0.08, 0.20
+    % -> running max from the bottom = 0.04, 0.09, 0.09, 0.20.
+    a = holm_bonferroni([0.01 0.04 0.03 0.20]);
+    verifyEqual(testCase, a, [0.04 0.09 0.09 0.20], 'AbsTol', 1e-12);
+    verifyEqual(testCase, holm_bonferroni([0.5 NaN]), [0.5 NaN]);
+    verifyGreaterThanOrEqual(testCase, a, benjamini_hochberg([0.01 0.04 0.03 0.20]) - 1e-12);  % never less strict
+end
+
 function nb = grid_neighbours(n)
     % Electrodes on an n x n grid; neighbours share a side.
     [r, c] = ndgrid(1:n);

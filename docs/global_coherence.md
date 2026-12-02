@@ -11,12 +11,16 @@ once, how much of the activity at each frequency is shared, where on the scalp d
 do CP and Control differ?
 
 > [!IMPORTANT]
-> **Global coherence does not differ between CP and Control.** Both groups have a clear alpha peak in global
-> coherence, at 10.5–11 Hz. It is higher in Control (median 0.53 at the peak) than in CP (0.39). Over the alpha
-> band the values are 0.43 in Control and 0.38 in CP. The difference is −0.05 (95% CI −0.11 to +0.02,
-> permutation p = 0.14). No run of frequencies differs (best cluster 10.5–11 Hz, p = 0.20), and neither do delta
-> or theta. The result holds under every variation of the method we tried: alpha is lower in CP in all 8, and no
-> p is below 0.07.
+> **Alpha global coherence is lower in CP for these children, but not reliably across children.** Both groups
+> have a clear alpha peak in global coherence, at 10.5–11 Hz. It is higher in Control (median 0.53 at the peak)
+> than in CP (0.39). Over the alpha band the values are 0.43 in Control and 0.38 in CP, a difference of −0.05.
+> The two kinds of inference used throughout this repository answer differently, as they do for F3 power:
+>
+> - **Conditional on these 24 children** (the counterpart of the published MFDB and Bokil analyses, which resample
+>   each child's own recording): the 95% CI of the alpha difference excludes 0 (−0.059 to −0.040), and so does 9.5–11.5 Hz.
+> - **Resampling children** (would it hold in new children?): 95% CI −0.11 to +0.02, permutation p = 0.14, and no
+>   run of frequencies differs (best cluster 10.5–11 Hz, p = 0.20). Lower in CP under all 8 variations of the
+>   method, with no p below 0.07.
 >
 > **Global coherence is real and reliable in every child.** All 24 children are above the level expected with no
 > shared activity, in every band, and the first and second minute agree (Spearman 0.89–0.94).
@@ -87,6 +91,76 @@ children. The grey area is the level expected with no shared activity between el
 
 The alpha difference points the same way as the lower F3–F4 alpha coherence in CP (stage 05), with a medium
 effect size, but 12 children per group cannot tell it from chance.
+
+**Conditional on these children.** `run_gc_conditional_bootstrap.m`
+
+The CIs above resample children, so they ask whether the difference would hold in new children. The published
+analyses of this repository ask a narrower question first: given these 24 children, how precisely do their
+recordings pin down the difference? For F3 power that is the MFDB group bootstrap ([stage 03](03_power_spectra.md)),
+for F3–F4 coherence the Bokil test ([stage 05](05_coherence.md)). This is the global coherence counterpart.
+
+![Global coherence group medians and CP − Control with CIs conditional on these children, and the band values under both kinds of inference](figures/pipeline/additional/global_coherence/gc_conditional_bootstrap_blocks.png)
+
+<details>
+<summary><b>How the conditional bootstrap works</b></summary>
+
+**1. Each child, 2,000 replicates.** Each replicate rebuilds the child's global coherence spectrum from their own
+recording. Whole 2 s windows are resampled, every electrode together, so the timing between electrodes is kept.
+MFDB resamples one channel's spectrum and can't keep that cross-electrode structure, which is what global
+coherence measures, so windows are resampled instead. The block median and the eigendecomposition then run exactly
+as in the primary result. Three ways of drawing a replicate were run (`scheme` in the code):
+
+| Scheme | A replicate | Distinct windows per block median |
+|---|---|---|
+| Blocks (shown) | The child's 6 block values, each from its own 10 windows, drawn with replacement and averaged | 10 |
+| Windows without replacement | The child's 60 windows split at random into 6 blocks of 10 | 10 |
+| Windows with replacement (record only) | Inside each block, 10 windows drawn with replacement from that block's 10 | about 6.5 |
+
+**2. The group, 2,000 iterations.** Each iteration gives every child one of their own replicates, takes the group
+medians and CP − Control at each frequency and in each band. The 95% CI is the 2.5th to 97.5th percentile. A
+frequency or band counts as different when the CI excludes 0, as in stage 03. The children are never resampled.
+
+**Why not windows with replacement.** It was run first. Repeated windows leave about 6.5 distinct windows per block
+median, so each median is noisier, and noise pulls global coherence toward its floor: low values go up (by about
+0.02 at 1 Hz and 20 Hz) and the alpha peak comes down (0.535 to 0.519 at 11 Hz). Every replicate is shifted the same
+way, so the CIs don't surround the observed values: the observed group median sat outside its own CI at 48%
+(Control) and 43% (CP) of frequencies. The two schemes that keep 10 distinct windows per median don't have this
+problem (0% for blocks). The with-replacement results are kept in `gc_conditional_bootstrap_withReplacement.csv`
+as a record.
+
+**The basic CI.** The table also gives the basic bootstrap CI, 2 × observed − the percentile limits, which corrects
+for any shift of the replicates. For the block scheme the shift is about 0.001, so the two CIs agree.
+
+**Speed.** The eigenvalues of all 366 matrices in a replicate (6 blocks × 61 frequencies) go to `pageeig` in one
+call, which gives the same values as `eig` in a loop and is much faster. Children run in parallel (`parfor`), each
+with their own seed. About 20 minutes on 10 cores for the window schemes, seconds for blocks (it reuses the saved
+block values).
+
+</details>
+
+| Band | CP − Control | 95% CI, children fixed (blocks) | Basic CI | Bootstrap p | 95% CI, children resampled |
+|---|---|---|---|---|---|
+| Delta, 1–4 Hz | +0.040 | +0.012 to +0.055 | +0.026 to +0.069 | < 0.001 | −0.051 to +0.100 |
+| Theta, 4–8 Hz | −0.011 | −0.020 to +0.003 | −0.025 to −0.002 | 0.16 | −0.063 to +0.066 |
+| Alpha, 8–13 Hz | −0.050 | −0.059 to −0.040 | −0.061 to −0.041 | < 0.001 | −0.115 to +0.019 |
+
+Bootstrap p is twice the share of iterations on the other side of 0 (none of 2,000 for delta and alpha).
+
+- **Alpha is lower in CP, conditional on these children.** Across the spectrum the CI excludes 0 from 9.5 to 11.5 Hz,
+  where the difference reaches −0.15 at 11 Hz (CI −0.17 to −0.12).
+- **Delta is higher in CP**, and so are 0.5–2.5 Hz and 16–19 Hz across the spectrum. These are smaller differences
+  (+0.01 to +0.05). A few isolated bins also exclude 0. The CIs are pointwise, with no correction across
+  frequencies, as in stage 03, so single bins should not be read on their own.
+- **Theta doesn't differ** (the basic CI just excludes 0, the percentile CI doesn't).
+- **The block CIs are narrow.** With 6 blocks per child, resampling blocks slightly understates each child's
+  uncertainty (by a factor of about √(5/6) for a mean). The without-replacement scheme is the check on this.
+- **Read with the children-resampled result.** The recordings pin the alpha difference down well for these
+  children. Whether it would hold in new children is what the resampled CI asks, and there the answer is not
+  established with 12 per group. This is the same pattern as F3 power: the published group bootstrap finds the
+  difference at most frequencies, the children-resampled tests in alpha only.
+
+Which electrodes enter global coherence, which carry it, and whether the choice matters:
+[Global coherence electrodes](gc_electrodes.md).
 
 <details>
 <summary><b>How global coherence is computed, step by step</b></summary>
@@ -410,7 +484,8 @@ was drawn.
 - **Values are relative.** The 2-minute floor and the median's pull on high values (step 3) mean global coherence
   here is comparable between our groups, not with other studies' numbers.
 - **The maps mostly follow power** (step 7). Read them together with the scaled maps.
-- **Each child uses their own electrodes.** Equalising the count does not change the result (step 6).
+- **Each child uses their own electrodes.** Equalising the count does not change the result (step 6). Why this set,
+  and which electrodes carry the shared pattern: [Global coherence electrodes](gc_electrodes.md).
 - **Laplacian reference.** It removes activity shared with neighbouring electrodes, so global coherence here is
   coordination beyond what spreads to neighbours. Values are not comparable with studies that use a common
   reference.
@@ -420,4 +495,4 @@ was drawn.
   at 80% power with a two-sample test.
 
 ---
-[← topoplots](topoplots.md)
+[← topoplots](topoplots.md) · [gc_electrodes →](gc_electrodes.md)

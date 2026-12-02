@@ -28,3 +28,9 @@ close all;
 run_gc_validation();
 run_gc_power_check();
 close all;
+
+%% 4. Inference conditional on these children (about 20 minutes on 10 cores) and the choice of electrodes
+run_gc_conditional_bootstrap("blocks");               % seconds
+run_gc_conditional_bootstrap("withoutReplacement");   % about 20 minutes
+run_gc_electrode_choice();
+close all;
