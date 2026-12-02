@@ -45,6 +45,8 @@ Outputs go to `outputs/additional/global_coherence/`. Needs EEGLAB and the `topo
 | `run_gc_validation.m` | Simulation, no-shared-activity level, the group comparison under 8 variations, split-half reliability, electrode count, negative eigenvalues (`gc_validation.png`, `gc_robustness.csv`) |
 | `run_gc_power_check.m` | Do the spatial maps follow power? The same maps with every channel scaled to unit power (`gc_power_check.png`, `gc_normalized_group_topoplots.png`) |
 | `run_gc_conditional_bootstrap.m` | The group comparison conditional on these 24 children, the counterpart of the published MFDB bootstrap: each child's recording resampled 2,000 times, by whole blocks or by windows re-split without replacement (`gc_conditional_bootstrap_<scheme>.png`, `.csv`). Seconds for blocks, about 20 minutes on 10 cores for windows |
+| `run_gc_shared_activity_maps.m` | Scalp maps of the share of each electrode's activity carried by the shared pattern, λ<sub>1</sub>\|u<sub>1</sub>\|² on the scaled matrix, which unlike \|u<sub>1</sub>\|² shows strength (`gc_shared_activity_maps.png`, `gc_shared_activity.csv`). About 2 minutes |
+| `run_gc_corroboration.m` | Peak-aligned spectra, each child's peak value and frequency, and alpha global coherence against F3 alpha power and F3–F4 coherence (`gc_corroboration.png`, `.csv`). Seconds |
 | `run_gc_electrode_choice.m` | Which electrodes are clean in every child, which carry the shared alpha pattern (sign test per electrode, Benjamini-Hochberg and Holm corrections), and the group result on six electrode sets (`gc_electrode_choice.png`, `gc_electrode_choice.csv`, `gc_electrode_sets.csv`) |
 
 ## Tests

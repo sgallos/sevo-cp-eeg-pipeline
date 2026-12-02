@@ -33,4 +33,6 @@ close all;
 run_gc_conditional_bootstrap("blocks");               % seconds
 run_gc_conditional_bootstrap("withoutReplacement");   % about 20 minutes
 run_gc_electrode_choice();
+run_gc_corroboration();
+run_gc_shared_activity_maps();
 close all;

@@ -29,6 +29,10 @@ do CP and Control differ?
 > coherent pattern. Across electrodes, the maps correlate 0.91–0.96 with the band power maps. When every channel
 > is scaled to the same power, a frontal focus remains (AF4 is still the strongest electrode), but the
 > correlation with power drops to 0.59–0.69.
+>
+> **CP has less shared alpha over most of the scalp.** A map of how much of each electrode's activity belongs to the
+> shared pattern (result 7) is lower in CP almost everywhere, most at F3, FC1 and C1 (spatial cluster p = 0.038).
+> Each child's global coherence also goes with their F3–F4 alpha coherence (Spearman 0.51, result 6).
 
 The method follows Cornelissen et al. 2018 (Br J Anaesth 120:1274), a study of sevoflurane EEG in children aged
 0 to 3. The code reproduces Cornelissen's published code and the thesis `GC_eig.m` exactly on our recordings
@@ -153,7 +157,30 @@ Bootstrap p is twice the share of iterations on the other side of 0 (none of 2,0
   frequencies, as in stage 03, so single bins should not be read on their own.
 - **Theta doesn't differ** (the basic CI just excludes 0, the percentile CI doesn't).
 - **The block CIs are narrow.** With 6 blocks per child, resampling blocks slightly understates each child's
-  uncertainty (by a factor of about √(5/6) for a mean). The without-replacement scheme is the check on this.
+  uncertainty (by a factor of about √(5/6) for a mean).
+
+**Windows without replacement, the check.** Re-splitting each child's 60 windows into 6 random blocks of 10 gives the
+same alpha difference with an even narrower CI:
+
+| Scheme | Alpha, 95% CI | Delta, 95% CI | Theta, 95% CI | Observed outside its CI (Control, CP) |
+|---|---|---|---|---|
+| Blocks (shown) | −0.059 to −0.040 | +0.012 to +0.055 | −0.020 to +0.003 | 0%, 0% |
+| Windows without replacement | −0.053 to −0.045 | +0.020 to +0.036 | −0.015 to −0.006 | 3%, 10% |
+| Windows with replacement (record) | −0.049 to −0.016 | +0.003 to +0.051 | −0.030 to +0.004 | 48%, 43% |
+
+Re-splitting only changes which windows share a block, so it measures how much the result depends on that grouping,
+not how much it would change with new data from the same child. That is why its CIs are the narrowest and why the
+CI excludes 0 over most of the spectrum (0.5–4.5, 5.5–11.5 and 13–19.5 Hz). It also mixes windows from different
+times into one block, which shifts some values (CP delta by −0.015, so the observed delta difference sits just
+outside its CI). It agrees with the block scheme on alpha, but it is too narrow to report as the primary
+conditional CI. Results in `gc_conditional_bootstrap_withoutReplacement.csv` and `.png`.
+
+<details>
+<summary><b>The without-replacement figure</b></summary>
+
+![Global coherence conditional on these children, windows re-split into blocks without replacement](figures/pipeline/additional/global_coherence/gc_conditional_bootstrap_withoutReplacement.png)
+
+</details>
 - **Read with the children-resampled result.** The recordings pin the alpha difference down well for these
   children. Whether it would hold in new children is what the resampled CI asks, and there the answer is not
   established with 12 per group. This is the same pattern as F3 power: the published group bootstrap finds the
@@ -319,6 +346,65 @@ whole year by linear interpolation between children's ages, with no extrapolatio
 [06_state_space_model.md](06_state_space_model.md) and the per-electrode maps in [topoplots.md](topoplots.md).
 
 </details>
+
+### 6. Do other views tell the same story?
+`run_gc_corroboration.m`
+
+![Peak-aligned global coherence spectra, each child's peak value and frequency, and alpha global coherence against F3 alpha power and F3–F4 alpha coherence](figures/pipeline/additional/global_coherence/gc_corroboration.png)
+
+**A, B: peak-aligned spectra.** The coherograms (result 2) show several children with their alpha peak away from
+10–11 Hz, some CP children at 12–13 Hz. A group median taken frequency by frequency blurs peaks that sit at
+different frequencies, which could make the CP peak look lower than it is. Here each child's spectrum is shifted so
+their own peak (the highest value between 7 and 14 Hz) sits at 0. The CP peak is still lower: medians 0.585 in
+Control and 0.540 in CP, a difference of −0.046 (95% CI −0.198 to +0.017, permutation p = 0.15). That is the same
+size as the band difference (−0.050), so blurring doesn't explain it.
+
+**C: peak frequency.** Control peaks sit at 9.5–12.5 Hz (median 10.5), CP peaks at 8–13.5 Hz (median 11). The
+medians don't differ (p = 0.56), but CP peaks are more spread out.
+
+**D, E: the frontal measures.** One point per child, 23 children in each panel (those with the frontal electrodes clean).
+
+- Children with higher F3–F4 alpha coherence ([stage 05](05_coherence.md)) also have higher alpha global coherence
+  (Spearman ρ = 0.51, p = 0.015). The pair measure and the whole-scalp measure agree child by child.
+- With F3 alpha power ([stage 03](03_power_spectra.md)) the relation points the same way but is weaker
+  (ρ = 0.31, p = 0.15). The global coherence difference is not just the power difference seen again.
+
+Taken together: frontal alpha is weaker in CP (power), the frontal pair is less coupled (coherence), and the
+whole-scalp alpha pattern is less dominant (global coherence). The last two go together within children.
+
+### 7. How much of each electrode's activity is shared: scalp maps
+`run_gc_shared_activity_maps.m`
+
+The spatial coherence maps (result 3) show where the shared pattern sits, but they can't show how strong it is.
+|u<sub>1</sub>|² sums to 1 in every child, so a weak shared pattern and a strong one with the same shape give the
+same map. These maps show strength. On the scaled matrix (every channel at unit power), the leading mode explains
+
+```math
+\text{share}_c = \lambda_1 \, |u_{1,c}|^2
+```
+
+of electrode c's activity, a number between 0 and 1. A value of 0.4 means 40% of that electrode's activity at that
+frequency belongs to the one pattern shared across the scalp. Its mean over the electrodes is λ<sub>1</sub>/N, the
+global coherence of the scaled matrix (exactly, when no eigenvalue is negative). Here the median matrix has small
+negative eigenvalues, so the mean sits a little higher (by up to 0.10) but tracks it closely (Spearman 0.99 across
+children). Same blocks, median and eigendecomposition as the primary result, averaged over the 6 blocks and the
+band. Group medians, then CP − Control as Hedges' g with the spatial cluster test, as in every scalp map here.
+
+![Share of each electrode's activity carried by the shared pattern, Control, CP and CP − Control, for alpha, alpha at each child's own peak, theta and delta](figures/pipeline/additional/global_coherence/gc_shared_activity_maps.png)
+
+- **Alpha (top row).** In Control the shared alpha pattern carries about half of the activity over the whole frontal
+  scalp, most at the right frontal electrodes (around AF4). In CP it carries less nearly everywhere, and the
+  frontal area where it is large is smaller. The CP − Control map is blue over most of the head. A cluster of three
+  left fronto-central electrodes, **F3, FC1 and C1**, survives the spatial cluster test (p = 0.038, g −0.87 to
+  −1.28). At F3 the shared pattern carries a median 47% of the activity in Control and 30% in CP. F3 is the
+  electrode of the published power and coherence analyses.
+- **Alpha at each child's own peak (second row).** The same picture, higher values in both groups (up to 0.8 in
+  Control), blue over most of the head, but no cluster survives (best p = 0.40).
+- **Theta and delta.** No cluster (p 0.33 to 0.37). In both groups the shared pattern is strongest at the right
+  frontal electrodes, as in alpha.
+- **How to read the cluster.** It is one cluster in four maps, with no correction across the maps, so p = 0.038
+  should be read as supporting, not as a separate finding. What it adds is the place: the lower whole-scalp alpha
+  coordination in CP is strongest where the published F3 analyses found lower alpha power and coherence.
 
 ## How each step was checked
 
