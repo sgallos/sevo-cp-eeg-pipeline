@@ -115,3 +115,24 @@ In the order of the main figures they extend.
 <td width="50%" valign="top"><a href="figures/additional/coherence/gallery_alpha.png"><img src="figures/additional/coherence/gallery_alpha.png" width="100%" alt="Coherence: Alpha (8–13 Hz) published vs wobbliest"></a><br><b>Coherence: Alpha (8–13 Hz) published vs wobbliest</b><br>Least-smooth fit the data still support · <a href="additional_coherence_state_space.md">method</a></td>
 </tr>
 </table>
+
+### 5. Global coherence across the whole scalp (extends Fig 7)
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_spectrum.png"><img src="figures/pipeline/additional/global_coherence/gc_spectrum.png" width="100%" alt="Global coherence spectrum"></a><br><b>Global coherence spectrum</b><br>Group medians 0.5–30 Hz, CI resampling children, cluster test; one value per child per band · <a href="global_coherence.md">method</a></td>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_conditional_bootstrap_blocks.png"><img src="figures/pipeline/additional/global_coherence/gc_conditional_bootstrap_blocks.png" width="100%" alt="Conditional on these children"></a><br><b>Conditional on these children</b><br>Each child's 6 blocks resampled, children fixed; the counterpart of the MFDB bootstrap · <a href="global_coherence.md">method</a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_shared_activity_maps.png"><img src="figures/pipeline/additional/global_coherence/gc_shared_activity_maps.png" width="100%" alt="Shared activity on the scalp"></a><br><b>Shared activity on the scalp</b><br>Share of each electrode's activity in the shared pattern; CP − Control as Hedges' g, cluster test · <a href="global_coherence.md">method</a></td>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_corroboration.png"><img src="figures/pipeline/additional/global_coherence/gc_corroboration.png" width="100%" alt="Other views of the same result"></a><br><b>Other views of the same result</b><br>Peak-aligned spectra; global coherence vs F3 alpha power and F3–F4 coherence · <a href="global_coherence.md">method</a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_coherograms.png"><img src="figures/pipeline/additional/global_coherence/gc_coherograms.png" width="100%" alt="Global coherograms"></a><br><b>Global coherograms</b><br>Global coherence in each 20 s block, every child · <a href="global_coherence.md">method</a></td>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_group_topoplots.png"><img src="figures/pipeline/additional/global_coherence/gc_group_topoplots.png" width="100%" alt="Where the shared pattern sits"></a><br><b>Where the shared pattern sits</b><br>Spatial coherence |u1|² (Cornelissen 2018), group medians and Hedges' g · <a href="global_coherence.md">method</a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_electrode_choice.png"><img src="figures/pipeline/additional/global_coherence/gc_electrode_choice.png" width="100%" alt="Electrode choice"></a><br><b>Electrode choice</b><br>Clean electrodes, who carries the shared pattern (sign test, FDR and Holm), result on six electrode sets · <a href="gc_electrodes.md">method</a></td>
+<td width="50%" valign="top"><a href="figures/pipeline/additional/global_coherence/gc_validation.png"><img src="figures/pipeline/additional/global_coherence/gc_validation.png" width="100%" alt="Every step checked"></a><br><b>Every step checked</b><br>Simulation, no-shared-activity level, 8 variations, split halves, electrode count · <a href="global_coherence.md">method</a></td>
+</tr>
+</table>
